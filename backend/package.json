@@ -5,11 +5,12 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "test": "node test/run.js && node test/geoDistance.test.js && node test/legality.test.js && node test/subscriptions.test.js && node test/notifications.test.js && node test/delayedReveal.test.js && node test/events.integration.test.js"
+    "test": "node test/run.js && node test/geoDistance.test.js && node test/legality.test.js && node test/subscriptions.test.js && node test/notifications.test.js && node test/delayedReveal.test.js && node test/permanentDenylistStore.test.js && node test/accounts.test.js && node test/pgStores.test.js && node test/events.integration.test.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
     "express": "^4.19.2",
-    "ngeohash": "^0.6.3"
+    "ngeohash": "^0.6.3",
+    "pg": "^8.13.1"
   }
 }

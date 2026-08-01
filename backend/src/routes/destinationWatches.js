@@ -1,17 +1,22 @@
 // routes/destinationWatches.js
 const express = require('express');
+const { resolveAccount } = require('./accounts');
 
 const DEFAULT_RADIUS_M = 300;
 const MAX_TTL_MINUTES = 90; // oltre un'ora e mezza è più probabile un token stantio che un tragitto reale
 
-function createDestinationWatchesRouter(subscriptionStore) {
+function createDestinationWatchesRouter(subscriptionStore, { accountStore, sessionStore } = {}) {
   const router = express.Router();
 
   // POST /api/v1/destination-watches
   // Body: { lat, lon, radiusMeters?, pushToken, ttlMinutes? }
-  // Registra "sono diretto verso quest'area, avvisami con le coordinate
-  // esatte se lì si libera un posto (dopo il periodo di attesa)".
-  router.post('/destination-watches', (req, res) => {
+  // Header opzionale: Authorization: Bearer <token> — se presente e
+  // valido, e l'account è 'premium', la notifica arriva molto più in
+  // fretta (vedi notifications/delayedReveal.js). Senza header, o con
+  // un account 'free', si usa il ritardo standard: l'app funziona
+  // comunque perfettamente senza account, il login serve solo per
+  // saltare la fila di attesa, non per usare la funzione di base.
+  router.post('/destination-watches', async (req, res) => {
     const { lat, lon, radiusMeters, pushToken, ttlMinutes } = req.body || {};
 
     if (typeof lat !== 'number' || typeof lon !== 'number') {
@@ -27,9 +32,15 @@ function createDestinationWatchesRouter(subscriptionStore) {
         ? Math.min(ttlMinutes, MAX_TTL_MINUTES) * 60 * 1000
         : undefined;
 
-    const { id, expiresAt } = subscriptionStore.add({ lat, lon, radiusMeters: radius, pushToken, ttlMs });
+    let tier = 'free';
+    if (accountStore && sessionStore) {
+      const account = await resolveAccount(req, sessionStore, accountStore);
+      if (account) tier = account.tier;
+    }
 
-    return res.status(201).json({ id, expiresAt, radiusMeters: radius });
+    const { id, expiresAt } = subscriptionStore.add({ lat, lon, radiusMeters: radius, pushToken, ttlMs, tier });
+
+    return res.status(201).json({ id, expiresAt, radiusMeters: radius, tier });
   });
 
   // DELETE /api/v1/destination-watches/:id

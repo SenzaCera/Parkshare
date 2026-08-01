@@ -3,7 +3,13 @@
 // lo interroga con fetch, con liceità e notifiche push sostituite da
 // finte implementazioni iniettabili (nessuna rete reale coinvolta).
 const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const { createApp } = require('../src/server');
+const { PermanentDenylistStore } = require('../src/denylist/permanentDenylistStore');
+const { AccountStore } = require('../src/accounts/accountStore');
+const { toCell } = require('../src/geohash');
 
 let passed = 0;
 async function test(name, fn) {
@@ -22,8 +28,31 @@ function fakeLegality(verdict) {
   return async () => verdict;
 }
 
+function tempDenylistStore(options = {}) {
+  const filePath = path.join(
+    os.tmpdir(),
+    `parkshare-denylist-integration-${Date.now()}-${Math.random().toString(36).slice(2)}.json`
+  );
+  return new PermanentDenylistStore({ filePath, ...options });
+}
+
+function tempAccountStore(options = {}) {
+  const filePath = path.join(
+    os.tmpdir(),
+    `parkshare-accounts-integration-${Date.now()}-${Math.random().toString(36).slice(2)}.json`
+  );
+  return new AccountStore({ filePath, ...options });
+}
+
 async function withServer(appOptions, fn) {
-  const { app } = createApp(appOptions);
+  // Ogni test parte con store isolati (mai i file reali di produzione),
+  // a meno che il test non ne passi già uno esplicitamente.
+  const options = {
+    ...appOptions,
+    denylistStore: appOptions.denylistStore || tempDenylistStore(),
+    accountStore: appOptions.accountStore || tempAccountStore(),
+  };
+  const { app } = createApp(options);
   const server = app.listen(0);
   const port = server.address().port;
   try {
@@ -257,6 +286,240 @@ async function run() {
       });
       assert.strictEqual(res.status, 400);
     });
+  });
+
+  console.log('Integrazione HTTP: blocco permanente ("non è un parcheggio")');
+
+  await test('due smentite senza conferme bloccano la cella per sempre', async () => {
+    await withServer(
+      { legalityCheck: fakeLegality({ verdict: 'legal', confidence: 'high', reason: 'test' }) },
+      async (base) => {
+        await fetch(`${base}/api/v1/events`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lat: 45.76, lon: 10.76, dwellMinutes: 5 }),
+        });
+
+        const nearbyRes = await fetch(`${base}/api/v1/events/nearby?lat=45.76&lon=10.76`);
+        const { results } = await nearbyRes.json();
+        const { cell, mostRecentEventId } = results[0];
+
+        // Prima smentita: non basta da sola.
+        const first = await fetch(`${base}/api/v1/events/confirm`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cell, eventId: mostRecentEventId, confirmed: false }),
+        });
+        assert.strictEqual((await first.json()).permanentlyBlocked, false);
+
+        // Seconda smentita: raggiunge la soglia, blocco permanente.
+        const second = await fetch(`${base}/api/v1/events/confirm`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cell, eventId: mostRecentEventId, confirmed: false }),
+        });
+        assert.strictEqual((await second.json()).permanentlyBlocked, true);
+
+        // Una nuova segnalazione nella STESSA cella viene rifiutata da ora in poi.
+        const postAfterBlock = await fetch(`${base}/api/v1/events`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lat: 45.76, lon: 10.76, dwellMinutes: 1 }),
+        });
+        assert.strictEqual(postAfterBlock.status, 422);
+        const body = await postAfterBlock.json();
+        assert.strictEqual(body.reason, 'permanently_denylisted');
+      }
+    );
+  });
+
+  await test('il blocco è permanente: resta attivo anche con una nuova istanza dello store (simula un riavvio del server)', async () => {
+    const denylistStore = tempDenylistStore();
+    const targetCell = toCell(45.6983, 10.6316);
+    denylistStore.block(targetCell); // blocco preesistente, come se fosse sopravvissuto a un riavvio
+
+    await withServer({ denylistStore }, async (base) => {
+      const res = await fetch(`${base}/api/v1/events`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lat: 45.6983, lon: 10.6316 }),
+      });
+      assert.strictEqual(res.status, 422);
+    });
+  });
+
+  await test('una sola smentita NON blocca (soglia anti-abuso rispettata anche end-to-end)', async () => {
+    await withServer(
+      { legalityCheck: fakeLegality({ verdict: 'legal', confidence: 'high', reason: 'test' }) },
+      async (base) => {
+        await fetch(`${base}/api/v1/events`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lat: 45.77, lon: 10.77 }),
+        });
+
+        const nearbyRes = await fetch(`${base}/api/v1/events/nearby?lat=45.77&lon=10.77`);
+        const { results } = await nearbyRes.json();
+        const { cell, mostRecentEventId } = results[0];
+
+        await fetch(`${base}/api/v1/events/confirm`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cell, eventId: mostRecentEventId, confirmed: false }),
+        });
+
+        const postAgain = await fetch(`${base}/api/v1/events`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lat: 45.77, lon: 10.77 }),
+        });
+        assert.strictEqual(postAgain.status, 201, 'una sola smentita non deve bloccare la zona');
+      }
+    );
+  });
+
+  console.log('Integrazione HTTP: account e priorità premium');
+
+  await test('registrazione, login e /accounts/me funzionano end-to-end', async () => {
+    await withServer({}, async (base) => {
+      const registerRes = await fetch(`${base}/api/v1/accounts/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'utente@example.com', password: 'password123' }),
+      });
+      assert.strictEqual(registerRes.status, 201);
+      const { token, tier } = await registerRes.json();
+      assert.strictEqual(tier, 'free');
+      assert.ok(token);
+
+      const meRes = await fetch(`${base}/api/v1/accounts/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      assert.strictEqual(meRes.status, 200);
+      const me = await meRes.json();
+      assert.strictEqual(me.email, 'utente@example.com');
+
+      const loginRes = await fetch(`${base}/api/v1/accounts/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'utente@example.com', password: 'password123' }),
+      });
+      assert.strictEqual(loginRes.status, 200);
+    });
+  });
+
+  await test('login con password sbagliata viene rifiutato (401)', async () => {
+    await withServer({}, async (base) => {
+      await fetch(`${base}/api/v1/accounts/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'utente2@example.com', password: 'password123' }),
+      });
+
+      const res = await fetch(`${base}/api/v1/accounts/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'utente2@example.com', password: 'password-sbagliata' }),
+      });
+      assert.strictEqual(res.status, 401);
+    });
+  });
+
+  await test('/accounts/me senza token viene rifiutato (401)', async () => {
+    await withServer({}, async (base) => {
+      const res = await fetch(`${base}/api/v1/accounts/me`);
+      assert.strictEqual(res.status, 401);
+    });
+  });
+
+  await test('dopo /accounts/upgrade, una destination watch registrata con quel token ha tier premium', async () => {
+    await withServer({}, async (base) => {
+      const registerRes = await fetch(`${base}/api/v1/accounts/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'premium@example.com', password: 'password123' }),
+      });
+      const { token } = await registerRes.json();
+
+      const upgradeRes = await fetch(`${base}/api/v1/accounts/upgrade`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      assert.strictEqual(upgradeRes.status, 200);
+      assert.strictEqual((await upgradeRes.json()).tier, 'premium');
+
+      const watchRes = await fetch(`${base}/api/v1/destination-watches`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ lat: 45.78, lon: 10.78, pushToken: 'ExponentPushToken[premium-utente]' }),
+      });
+      assert.strictEqual(watchRes.status, 201);
+      assert.strictEqual((await watchRes.json()).tier, 'premium');
+    });
+  });
+
+  await test('una destination watch senza login ha sempre tier free', async () => {
+    await withServer({}, async (base) => {
+      const watchRes = await fetch(`${base}/api/v1/destination-watches`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lat: 45.78, lon: 10.78, pushToken: 'ExponentPushToken[anonimo]' }),
+      });
+      assert.strictEqual((await watchRes.json()).tier, 'free');
+    });
+  });
+
+  await test('end-to-end: un utente premium riceve la notifica prima di uno free per lo stesso evento', async () => {
+    const pushCalls = [];
+    const fakeNotifier = { sendPushNotification: async (payload) => pushCalls.push(payload) };
+
+    await withServer(
+      {
+        legalityCheck: fakeLegality({ verdict: 'legal', confidence: 'high', reason: 'test' }),
+        notifier: fakeNotifier,
+        delayMs: 100,
+        premiumDelayMs: 20,
+      },
+      async (base) => {
+        // Un utente si registra e va premium.
+        const registerRes = await fetch(`${base}/api/v1/accounts/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: 'veloce@example.com', password: 'password123' }),
+        });
+        const { token } = await registerRes.json();
+        await fetch(`${base}/api/v1/accounts/upgrade`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        // Due destination watch sulla stessa zona: una premium, una free.
+        await fetch(`${base}/api/v1/destination-watches`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ lat: 45.79, lon: 10.79, pushToken: 'ExponentPushToken[premium]' }),
+        });
+        await fetch(`${base}/api/v1/destination-watches`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lat: 45.79, lon: 10.79, pushToken: 'ExponentPushToken[free]' }),
+        });
+
+        // Un posto si libera nella stessa zona.
+        await fetch(`${base}/api/v1/events`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lat: 45.79, lon: 10.79, dwellMinutes: 2 }),
+        });
+
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        assert.strictEqual(pushCalls.length, 1, 'a metà strada solo il premium deve aver ricevuto la notifica');
+        assert.strictEqual(pushCalls[0].to, 'ExponentPushToken[premium]');
+
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        assert.strictEqual(pushCalls.length, 2, 'ora anche il free deve averla ricevuta');
+      }
+    );
   });
 
   console.log(`\n${passed} test passati.`);

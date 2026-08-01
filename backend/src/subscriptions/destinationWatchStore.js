@@ -22,11 +22,13 @@ class DestinationWatchStore {
   /**
    * Registra una nuova destination watch.
    * pushToken: token push Expo del dispositivo che riceverà la notifica.
+   * tier: 'free' (default) o 'premium' — determina quanto velocemente
+   * arriva la notifica, vedi notifications/delayedReveal.js.
    */
-  add({ lat, lon, radiusMeters, pushToken, ttlMs }) {
+  add({ lat, lon, radiusMeters, pushToken, ttlMs, tier = 'free' }) {
     const id = String(this._nextId++);
     const expiresAt = Date.now() + (typeof ttlMs === 'number' ? ttlMs : this.ttlMs);
-    this.watches.set(id, { lat, lon, radiusMeters, pushToken, expiresAt });
+    this.watches.set(id, { lat, lon, radiusMeters, pushToken, expiresAt, tier });
     return { id, expiresAt };
   }
 

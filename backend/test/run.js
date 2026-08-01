@@ -3,7 +3,7 @@
 // Eseguire con: npm test
 
 const assert = require('assert');
-const { toCell, cellWithNeighbors, DEFAULT_PRECISION } = require('../src/geohash');
+const { toCell, cellWithNeighbors, cellsInRadius, DEFAULT_PRECISION } = require('../src/geohash');
 const { AnonymizedEventStore } = require('../src/store');
 
 let passed = 0;
@@ -32,7 +32,7 @@ test('coordinate lontane finiscono in celle diverse', () => {
   assert.notStrictEqual(reggioEmilia, roma);
 });
 
-test('la precisione di default produce celle di ~150m (7 caratteri)', () => {
+test('la precisione di default produce celle coerenti con DEFAULT_PRECISION (~38x19m a 8 caratteri)', () => {
   const cell = toCell(45.6983, 10.6316);
   assert.strictEqual(cell.length, DEFAULT_PRECISION);
 });
@@ -46,6 +46,27 @@ test('cellWithNeighbors ritorna 9 celle (centro + 8 vicine)', () => {
 
 test('lat/lon non numerici lanciano un errore', () => {
   assert.throws(() => toCell('x', 10));
+});
+
+test('cellsInRadius con rings=1 equivale a cellWithNeighbors (9 celle)', () => {
+  const cell = toCell(45.6983, 10.6316);
+  const a = cellsInRadius(cell, 1).sort();
+  const b = cellWithNeighbors(cell).sort();
+  assert.deepStrictEqual(a, b);
+});
+
+test('cellsInRadius con rings=2 copre più celle di rings=1', () => {
+  const cell = toCell(45.6983, 10.6316);
+  const ring1 = cellsInRadius(cell, 1);
+  const ring2 = cellsInRadius(cell, 2);
+  assert.ok(ring2.length > ring1.length);
+  // ring1 deve essere un sottoinsieme di ring2
+  assert.ok(ring1.every((c) => ring2.includes(c)));
+});
+
+test('cellsInRadius con rings=0 ritorna solo la cella stessa', () => {
+  const cell = toCell(45.6983, 10.6316);
+  assert.deepStrictEqual(cellsInRadius(cell, 0), [cell]);
 });
 
 console.log('store.js');

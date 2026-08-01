@@ -66,6 +66,20 @@ class AnonymizedEventStore {
   }
 
   /**
+   * Ritorna { confirmedCount, deniedCount } per un evento specifico, o
+   * null se non trovato (es. scaduto). Usata dopo recordConfirmation per
+   * decidere se una cella va bloccata per sempre — vedi
+   * denylist/permanentDenylistStore.js.
+   */
+  getEventVoteCounts(cell, eventId) {
+    const list = this.cells.get(cell);
+    if (!list) return null;
+    const event = list.find((e) => e.id === eventId);
+    if (!event) return null;
+    return { confirmedCount: event.confirmedCount, deniedCount: event.deniedCount };
+  }
+
+  /**
    * Ritorna un riepilogo aggregato (conteggio + timestamp più recente)
    * per una lista di celle. Aggregato apposta: non esponiamo mai la
    * lista grezza di eventi con timestamp singoli precisi al client,
