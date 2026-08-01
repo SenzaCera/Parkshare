@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ParkShare — Informativa sulla privacy</title>
+<style>
+  :root {
+    --ink: #14181F;
+    --ink-soft: #4A5261;
+    --blue: #0B4F9E;
+    --blue-soft: #EAF1FB;
+    --amber: #F2A900;
+    --amber-soft: #FFF4DC;
+    --line: #E1E7F0;
+    --bg: #FAFBFC;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 48px 24px 80px; }
+  header { border-bottom: 3px solid var(--blue); padding-bottom: 20px; margin-bottom: 32px; }
+  .eyebrow {
+    display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--blue); background: var(--blue-soft);
+    padding: 4px 10px; border-radius: 999px; margin-bottom: 12px;
+  }
+  h1 { font-size: 26px; margin: 0 0 8px; letter-spacing: -0.01em; }
+  .updated { color: var(--ink-soft); font-size: 13px; }
+  h2 {
+    font-size: 17px; color: var(--blue); margin: 40px 0 12px;
+    padding-bottom: 8px; border-bottom: 1px solid var(--line);
+  }
+  p { color: #333; font-size: 15px; margin: 0 0 14px; }
+  ul { margin: 0 0 14px; padding-left: 22px; }
+  li { color: #333; font-size: 15px; margin-bottom: 8px; }
+  .card {
+    background: var(--blue-soft); border-radius: 12px; padding: 16px 18px; margin: 16px 0;
+  }
+  .card p:last-child { margin-bottom: 0; }
+  .note {
+    background: var(--amber-soft); border-radius: 12px; padding: 16px 18px; margin: 16px 0;
+    font-size: 14px; color: #6B5500;
+  }
+  .note p:last-child { margin-bottom: 0; }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--blue); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+  footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-soft); }
+  code { background: var(--blue-soft); padding: 1px 6px; border-radius: 4px; font-size: 0.9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="eyebrow">ParkShare</span>
+    <h1>Informativa sulla privacy</h1>
+    <p class="updated">Ultimo aggiornamento: [DA COMPILARE — data di pubblicazione]</p>
+  </header>
+
+  <p>
+    ParkShare è un'app che segnala in modo anonimo quando un posto auto si libera. Questa
+    pagina spiega, in modo specifico e concreto, quali dati l'app usa, perché, e cosa
+    <strong>non</strong> fa mai — non è un testo generico.
+  </p>
+
+  <h2>Il principio alla base dell'app</h2>
+  <div class="card">
+    <p>
+      Le segnalazioni di parcheggio sono <strong>anonime per design</strong>: non richiedono un
+      account, e la posizione viene condivisa solo come area approssimativa (~38×19 metri), mai
+      come punto esatto. Un account, se scelto, serve solo a gestire un eventuale abbonamento e
+      non è mai collegato a quali posti segnali, confermi o cerchi.
+    </p>
+  </div>
+
+  <h2>Dati che l'app usa, e perché</h2>
+  <table>
+    <tr><th>Dato</th><th>Perché</th><th>Dove finisce</th></tr>
+    <tr>
+      <td>Posizione GPS (anche in background)</td>
+      <td>Per rilevare quando lasci un parcheggio e mostrarti i posti liberi vicini</td>
+      <td>Mai salvata in forma precisa: arrotondata a un'area di ~38×19m prima di essere condivisa; l'evento scade automaticamente dopo pochi minuti</td>
+    </tr>
+    <tr>
+      <td>Bluetooth (solo Android)</td>
+      <td>Per capire quando sali/scendi dal veicolo che scegli tu tra i dispositivi accoppiati</td>
+      <td>Resta solo sul tuo telefono, non viene mai inviata al server</td>
+    </tr>
+    <tr>
+      <td>Token di notifica push</td>
+      <td>Per avvisarti quando si libera un posto vicino a una destinazione che imposti</td>
+      <td>Inviato al nostro server e al servizio push di Expo solo per recapitare la notifica</td>
+    </tr>
+    <tr>
+      <td>Email e password (solo se crei un account, facoltativo)</td>
+      <td>Per gestire lo stato dell'abbonamento (gratuito/premium)</td>
+      <td>Password mai salvata in chiaro; nessun collegamento con le segnalazioni di parcheggio</td>
+    </tr>
+  </table>
+
+  <h2>Cosa condividiamo pubblicamente (e cosa no)</h2>
+  <p>Quando un posto si libera, altri utenti vedono solo un riepilogo aggregato: la zona
+  approssimativa, quante segnalazioni ci sono state, e da quanto tempo — mai coordinate esatte,
+  mai chi ha fatto la segnalazione.</p>
+  <p>Se imposti una destinazione, puoi ricevere una notifica con le coordinate esatte di un
+  posto liberato — ma solo dopo un breve ritardo intenzionale, per evitare che la notifica possa
+  rivelare in tempo reale chi ha appena lasciato quel posto.</p>
+
+  <h2>Per quanto tempo conserviamo i dati</h2>
+  <ul>
+    <li><strong>Segnalazioni di parcheggio:</strong> cancellate automaticamente dopo pochi minuti.</li>
+    <li><strong>Zone segnalate come "non un parcheggio":</strong> questa informazione riguarda un
+    luogo, non una persona, e viene conservata più a lungo per evitare segnalazioni ripetute
+    errate nello stesso posto — senza alcun collegamento a chi ha segnalato cosa.</li>
+    <li><strong>Account:</strong> conservato finché non lo elimini.</li>
+  </ul>
+
+  <h2>Servizi di terze parti coinvolti</h2>
+  <table>
+    <tr><th>Servizio</th><th>Cosa vede</th></tr>
+    <tr><td>Expo (recapito notifiche push)</td><td>Il token di notifica del tuo dispositivo, non altri dati personali</td></tr>
+    <tr><td>OpenStreetMap (verifica se un luogo è un parcheggio pubblico)</td><td>Coordinate interrogate al momento, non conservate da noi né, a nostra conoscenza, da loro oltre la richiesta</td></tr>
+    <tr><td>Render (hosting del server)</td><td>Infrastruttura tecnica che fa funzionare il backend</td></tr>
+  </table>
+  <div class="note">
+    <p>ParkShare non integra strumenti pubblicitari o di profilazione al momento di questa
+    pubblicazione. Se in futuro venissero introdotti, questa pagina verrà aggiornata di
+    conseguenza prima dell'attivazione.</p>
+  </div>
+
+  <h2>I tuoi diritti</h2>
+  <p>Puoi in qualsiasi momento:</p>
+  <ul>
+    <li>Disattivare la rilevazione automatica e i permessi di posizione/Bluetooth dalle impostazioni del telefono</li>
+    <li>Eliminare il tuo account (se ne hai creato uno) contattandoci all'indirizzo sotto</li>
+    <li>Chiedere informazioni su quali dati trattiamo che ti riguardano</li>
+  </ul>
+  <p>Poiché le segnalazioni di parcheggio sono anonime e non collegate a un account o a un
+  identificativo personale, non è tecnicamente possibile risalire a "le tue" segnalazioni
+  specifiche per cancellarle singolarmente — semplicemente scadono da sole nel giro di minuti.</p>
+
+  <h2>Contatti</h2>
+  <p>Per domande su questa informativa o per richieste relative ai tuoi dati:
+  <strong>[DA COMPILARE — la tua email di contatto]</strong></p>
+
+  <footer>
+    ParkShare — questa informativa descrive il funzionamento reale dell'app al momento della
+    pubblicazione. Non sostituisce una consulenza legale: se hai dubbi sulla conformità
+    normativa nella tua giurisdizione, valuta una revisione con un professionista.
+  </footer>
+</div>
+</body>
+</html>
