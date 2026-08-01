@@ -12,6 +12,7 @@ const { checkParkingLegality } = require('./legality');
 const { createEventsRouter } = require('./routes/events');
 const { createDestinationWatchesRouter } = require('./routes/destinationWatches');
 const { createAccountsRouter } = require('./routes/accounts');
+const { createGeocodeRouter } = require('./routes/geocode');
 
 function createApp({
   store = new AnonymizedEventStore(),
@@ -24,6 +25,7 @@ function createApp({
   premiumDelayMs,
   legalityCheck = checkParkingLegality,
   legalityPolicy = 'reject_not_legal',
+  geocodeSearch,
 } = {}) {
   const app = express();
   app.use(cors());
@@ -54,6 +56,7 @@ function createApp({
   );
   app.use('/api/v1', createDestinationWatchesRouter(subscriptionStore, { accountStore, sessionStore }));
   app.use('/api/v1', createAccountsRouter({ accountStore, sessionStore }));
+  app.use('/api/v1', createGeocodeRouter({ ...(geocodeSearch ? { search: geocodeSearch } : {}) }));
 
   return { app, store, subscriptionStore, denylistStore, accountStore, sessionStore, delayedReveal };
 }
