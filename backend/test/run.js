@@ -4,7 +4,7 @@
 
 const assert = require('assert');
 const { toCell, cellWithNeighbors, cellsInRadius, DEFAULT_PRECISION } = require('../src/geohash');
-const { AnonymizedEventStore } = require('../src/store');
+const { AnonymizedEventStore, computeTrustLevel } = require('../src/store');
 
 let passed = 0;
 function test(name, fn) {
@@ -107,7 +107,38 @@ test('lo store non espone mai lat/lon, solo dati aggregati e l\'id dell\'evento 
     'freedSpotsCount',
     'mostRecentEventId',
     'mostRecentSecondsAgo',
+    'trustLevel',
   ]);
+});
+
+console.log('store.js — livello di fiducia');
+
+test('nessun voto -> unverified', () => {
+  assert.strictEqual(computeTrustLevel({ confirmedCount: 0, deniedCount: 0 }), 'unverified');
+});
+
+test('2+ conferme, nessuna smentita -> high', () => {
+  assert.strictEqual(computeTrustLevel({ confirmedCount: 2, deniedCount: 0 }), 'high');
+  assert.strictEqual(computeTrustLevel({ confirmedCount: 5, deniedCount: 1 }), 'high');
+});
+
+test('1 sola conferma, nessuna smentita -> medium (poco dato ancora)', () => {
+  assert.strictEqual(computeTrustLevel({ confirmedCount: 1, deniedCount: 0 }), 'medium');
+});
+
+test('smentite pari o superiori alle conferme -> low', () => {
+  assert.strictEqual(computeTrustLevel({ confirmedCount: 0, deniedCount: 1 }), 'low');
+  assert.strictEqual(computeTrustLevel({ confirmedCount: 1, deniedCount: 1 }), 'low');
+});
+
+test('trustLevel nel riepilogo riflette i voti reali registrati', () => {
+  const store = new AnonymizedEventStore({ ttlMs: 60 * 1000 });
+  const cell = toCell(45.6983, 10.6316);
+  const event = store.addEvent(cell);
+  store.recordConfirmation(cell, event.id, true);
+  store.recordConfirmation(cell, event.id, true);
+  const [summary] = store.summarizeCells([cell]);
+  assert.strictEqual(summary.trustLevel, 'high');
 });
 
 test('più eventi nella stessa cella si accumulano nel conteggio', () => {

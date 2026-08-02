@@ -20,6 +20,25 @@ const crypto = require('crypto');
 
 const DEFAULT_TTL_MS = 4 * 60 * 1000; // 4 minuti
 
+/**
+ * Traduce i voti grezzi (confermato/smentito) in un livello di fiducia
+ * leggibile. Pura e sincrona apposta, così è testabile senza lo store e
+ * riusabile ovunque serva (mappa, lista, eventuali notifiche future).
+ *
+ * Regole, deliberatamente prudenti:
+ *  - nessun voto ricevuto -> 'unverified' (non sappiamo, non diciamo "ok")
+ *  - più conferme che smentite, almeno 2 conferme -> 'high'
+ *  - più conferme che smentite, ma solo 1 -> 'medium' (poco dato ancora)
+ *  - smentite pari o superiori alle conferme -> 'low' (ma non ancora
+ *    abbastanza per il blocco permanente, altrimenti la cella non
+ *    comparirebbe proprio più nel feed — vedi denylist/)
+ */
+function computeTrustLevel({ confirmedCount = 0, deniedCount = 0 } = {}) {
+  if (confirmedCount === 0 && deniedCount === 0) return 'unverified';
+  if (confirmedCount > deniedCount) return confirmedCount >= 2 ? 'high' : 'medium';
+  return 'low';
+}
+
 class AnonymizedEventStore {
   constructor({ ttlMs = DEFAULT_TTL_MS } = {}) {
     this.ttlMs = ttlMs;
@@ -101,6 +120,7 @@ class AnonymizedEventStore {
           mostRecentEventId: mostRecent.id,
           confirmedCount: mostRecent.confirmedCount,
           deniedCount: mostRecent.deniedCount,
+          trustLevel: computeTrustLevel(mostRecent),
         };
       })
       .filter(Boolean);
@@ -133,4 +153,4 @@ class AnonymizedEventStore {
   }
 }
 
-module.exports = { AnonymizedEventStore, DEFAULT_TTL_MS };
+module.exports = { AnonymizedEventStore, DEFAULT_TTL_MS, computeTrustLevel };

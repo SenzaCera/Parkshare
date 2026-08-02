@@ -105,6 +105,7 @@ async function run() {
           'freedSpotsCount',
           'mostRecentEventId',
           'mostRecentSecondsAgo',
+          'trustLevel',
         ]);
       }
     );
