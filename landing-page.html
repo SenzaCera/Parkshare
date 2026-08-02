@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ParkShare — trova parcheggio più in fretta</title>
+<style>
+  :root {
+    --ink: #14181F; --ink-soft: #4A5261; --blue: #0B4F9E; --blue-soft: #EAF1FB;
+    --amber: #F2A900; --line: #E1E7F0; --bg: #FAFBFC;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.6;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 56px 24px 80px; text-align: center; }
+  .badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 72px; height: 72px; border-radius: 20px; background: var(--blue);
+    color: white; font-size: 32px; font-weight: 800; margin-bottom: 20px;
+  }
+  h1 { font-size: 30px; margin: 0 0 12px; letter-spacing: -0.01em; }
+  .lede { color: var(--ink-soft); font-size: 17px; max-width: 480px; margin: 0 auto 32px; }
+  .features { display: grid; gap: 14px; text-align: left; margin: 0 auto 36px; max-width: 480px; }
+  .feature {
+    background: white; border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px 18px; display: flex; gap: 12px; align-items: flex-start;
+  }
+  .feature-icon { font-size: 20px; }
+  .feature-text { font-size: 14px; color: #333; }
+  .feature-text strong { color: var(--blue); }
+  .cta {
+    display: inline-block; background: var(--amber); color: white; font-weight: 700;
+    padding: 14px 28px; border-radius: 12px; text-decoration: none; font-size: 15px;
+  }
+  .cta-note { font-size: 13px; color: var(--ink-soft); margin-top: 12px; }
+  footer { margin-top: 56px; font-size: 13px; color: var(--ink-soft); }
+  footer a { color: var(--blue); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="badge">P</div>
+  <h1>Trova parcheggio più in fretta</h1>
+  <p class="lede">
+    ParkShare segnala in modo anonimo quando un posto auto si libera vicino a te — nessun
+    account richiesto, nessuna posizione precisa condivisa, mai.
+  </p>
+
+  <div class="features">
+    <div class="feature">
+      <span class="feature-icon">📍</span>
+      <span class="feature-text"><strong>Anonimo per design.</strong> La tua posizione viene condivisa solo come area approssimativa, mai come punto esatto.</span>
+    </div>
+    <div class="feature">
+      <span class="feature-icon">🗺️</span>
+      <span class="feature-text"><strong>Mappa in tempo reale.</strong> Vedi i posti segnalati vicino a te, con un livello di affidabilità basato sulle conferme della community.</span>
+    </div>
+    <div class="feature">
+      <span class="feature-icon">🔔</span>
+      <span class="feature-text"><strong>Notifiche di destinazione.</strong> Imposta dove stai andando e ricevi un avviso quando lì si libera un posto.</span>
+    </div>
+  </div>
+
+  <a class="cta" href="#">Scarica l'app</a>
+  <p class="cta-note">[DA COMPILARE: link al Play Store, o all'APK, quando disponibile]</p>
+
+  <footer>
+    <a href="./privacy-policy.html">Informativa sulla privacy</a>
+  </footer>
+</div>
+</body>
+</html>
